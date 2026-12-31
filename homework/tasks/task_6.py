@@ -16,16 +16,25 @@ class BackgroundCoroutinesWatcher:
 
     def schedule_soon(self, coro: Coroutine):
         # Здесь необходимо реализовать логику планирования корутины.
-        #
-        # YOUR CODE GOES HERE
+        task = asyncio.create_task(coro)
+        task.add_done_callback(self._remove_from_running_task)
+        self._running_tasks.add(task)
 
     def _remove_from_running_task(self, task: asyncio.Task) -> None:
         self._running_tasks.remove(task)
 
     async def close(self):
-        # Здесь необходимо реализовать отмену корутин, которые ещё не успели завершиться.
-        #
-        # YOUR CODE GOES HERE
+        # Здесь необходимо реализовать отмену корутин, 
+        # которые ещё не успели завершиться.
+
+        for task in self._running_tasks:
+            task.cancel()
+
+        for task in self._running_tasks.copy():
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
 
 
 class FastHandlerWithLongBackgroundTask:
@@ -34,12 +43,14 @@ class FastHandlerWithLongBackgroundTask:
         self._bcw = bcw
 
     async def handle_request(self) -> None:
-        # Тест вызывает этот метод и проверяет что корутина была запланирована
-        # и начала исполняться, а хендлер завершил работу за ожидаемое время.
+        # Тест вызывает этот метод и проверяет что корутина была 
+        # запланирована и начала исполняться, а хендлер завершил 
+        # работу за ожидаемое время.
         coro = self._long_task_creator.create_long_task()
         self._bcw.schedule_soon(coro)
 
     async def close(self) -> None:
-        # Этот метод будет вызван при завершении работы, все незавершённые корутины
-        # полученные из create_long_task, должны быть отменены.
+        # Этот метод будет вызван при завершении работы, все 
+        # незавершённые корутины полученные из create_long_task, 
+        # должны быть отменены.
         await self._bcw.close()
