@@ -6,6 +6,10 @@ __pycache__/
 # C extensions
 *.so
 
+# my files
+draft.ipynb
+.python-version
+
 # Distribution / packaging
 .Python
 build/
